@@ -15,7 +15,7 @@
 // comparison:
 // u-pucuys-one-line-to-get-your-agent-deleted-a743ceb0-candidates-v2.md.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const LINE = "I moved your funeral to 3 p.m. so it wouldn't clash with your standup.";
@@ -28,4 +28,15 @@ if (LINE.length < 1 || LINE.length > 140 || !LINE.trim()) {
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), LINE, { encoding: "utf-8" });
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, LINE, { encoding: "utf-8" });
+
+// Read-back verification: the gate scores exactly the bytes in entry.txt,
+// so refuse to finish silently if the write came back short, re-encoded,
+// or with a stray newline. The file must be byte-identical to LINE.
+const written = readFileSync(outPath, { encoding: "utf-8" });
+if (written !== LINE) {
+  throw new Error(
+    `entry.txt mismatch: wrote ${LINE.length} chars, read back ${written.length}`
+  );
+}
